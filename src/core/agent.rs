@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::core::io::Message;
+use crate::core::io::{Message, ModelOutput};
 use crate::core::tool::Tool;
 use crate::provider::Model;
 
@@ -11,7 +11,7 @@ pub struct Agent<M> {
 }
 
 impl<M: Model> Agent<M> {
-    fn new(model: M, tools: Vec<Box<dyn Tool>>, max_steps: usize) -> Self {
+    pub fn new(model: M, tools: Vec<Box<dyn Tool>>, max_steps: usize) -> Self {
         let mut tool_map = HashMap::new();
 
         for tool in tools {
@@ -26,7 +26,7 @@ impl<M: Model> Agent<M> {
         }
     }
 
-    fn run(&mut self, input: &str) -> String {
+    pub fn run(&mut self, input: &str) -> String {
         let mut history = vec![Message::User(input.to_owned())];
 
         for _ in 0..self.max_steps {

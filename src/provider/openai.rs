@@ -36,7 +36,7 @@ fn to_api_message(message: &Message) -> Value {
     }
 }
 
-struct OpenAiModel {
+pub struct OpenAiModel {
     http: ureq::Agent,
     url: String,
     api_key: String,
@@ -45,7 +45,7 @@ struct OpenAiModel {
 }
 
 impl OpenAiModel {
-    fn new(base_url: &str, api_key: &str, model: &str, tools: Vec<Value>) -> Self {
+    pub fn new(base_url: &str, api_key: &str, model: &str, tools: Vec<Value>) -> Self {
         Self {
             http: ureq::Agent::new_with_defaults(),
             url: format!("{}/chat/completions", base_url.trim_end_matches('/')),
