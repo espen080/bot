@@ -1,6 +1,33 @@
-use crate::core::io::{Message, ModelOutput};
-use crate::provider::Model;
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+
+use crate::tool::Tool;
+
+#[derive(Serialize, Deserialize)]
+pub enum Message {
+    User(String),
+    Assistant(String),
+    ToolCall {
+        id: String,
+        name: String,
+        arguments: String,
+    },
+    ToolResult {
+        id: String,
+        result: String,
+    },
+}
+
+pub enum ModelOutput {
+    Text(String),
+    ToolCall {
+        id: String,
+        name: String,
+        arguments: String,
+    },
+}
 
 fn to_api_message(message: &Message) -> Value {
     match message {
@@ -36,28 +63,24 @@ fn to_api_message(message: &Message) -> Value {
     }
 }
 
-pub struct OpenAiModel {
+pub struct Model {
     http: ureq::Agent,
     url: String,
     api_key: String,
     model: String,
-    tools: Vec<Value>,
 }
 
-impl OpenAiModel {
-    pub fn new(base_url: &str, api_key: &str, model: &str, tools: Vec<Value>) -> Self {
+impl Model {
+    pub fn new(base_url: &str, api_key: &str, model: &str) -> Self {
         Self {
             http: ureq::Agent::new_with_defaults(),
             url: format!("{}/chat/completions", base_url.trim_end_matches('/')),
             api_key: api_key.to_owned(),
             model: model.to_owned(),
-            tools,
         }
     }
-}
 
-impl Model for OpenAiModel {
-    fn respond(&mut self, history: &[Message]) -> ModelOutput {
+    pub fn respond(&mut self, history: &[Message]) -> ModelOutput {
         let messages: Vec<Value> = history.iter().map(to_api_message).collect();
 
         let mut payload = json!({
@@ -65,10 +88,10 @@ impl Model for OpenAiModel {
             "messages": messages,
         });
 
-        if !self.tools.is_empty() {
-            payload["tools"] = Value::Array(self.tools.clone());
-            payload["tool_choice"] = json!("auto");
-        }
+        // if !tools.is_empty() {
+        //     payload["tools"] = Value::Array(tools.clone());
+        //     payload["tool_choice"] = json!("auto");
+        // }
 
         let body = serde_json::to_string(&payload).expect("serialize request");
 

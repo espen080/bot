@@ -1,38 +1,43 @@
 use std::collections::HashMap;
 
-use crate::core::io::{Message, ModelOutput};
-use crate::core::tool::Tool;
-use crate::provider::Model;
+use crate::{
+    memory::Memory,
+    model::{Message, Model, ModelOutput},
+    tool::Tool,
+};
 
-pub struct Agent<M> {
-    model: M,
+pub struct Bot {
+    model: Model,
     tools: HashMap<String, Box<dyn Tool>>,
+    memory: Memory,
     max_steps: usize,
 }
 
-impl<M: Model> Agent<M> {
-    pub fn new(model: M, tools: Vec<Box<dyn Tool>>, max_steps: usize) -> Self {
+impl Bot {
+    pub fn new(model: Model, tools: Vec<Box<dyn Tool>>, memory: Memory, max_steps: usize) -> Self {
         let mut tool_map = HashMap::new();
 
         for tool in tools {
             let name = tool.name().to_owned();
+            println!("{name}");
             tool_map.insert(name, tool);
         }
 
         Self {
             model,
             tools: tool_map,
+            memory,
             max_steps,
         }
     }
 
-    pub fn run(&mut self, input: &str) -> String {
-        let mut history = vec![Message::User(input.to_owned())];
+    pub fn answer(&mut self, input: &str) -> String {
+        self.memory.remember(Message::User(input.to_owned()));
 
         for _ in 0..self.max_steps {
-            match self.model.respond(&history) {
+            match self.model.respond(self.memory.recall()) {
                 ModelOutput::Text(text) => {
-                    history.push(Message::Assistant(text.clone()));
+                    self.memory.remember(Message::Assistant(text.clone()));
                     return text;
                 }
                 ModelOutput::ToolCall {
@@ -47,12 +52,12 @@ impl<M: Model> Agent<M> {
                         None => format!("error: unknown tool {name}"),
                     };
 
-                    history.push(Message::ToolCall {
+                    self.memory.remember(Message::ToolCall {
                         id: id.clone(),
                         name,
                         arguments,
                     });
-                    history.push(Message::ToolResult { id, result });
+                    self.memory.remember(Message::ToolResult { id, result });
                 }
             }
         }
